@@ -1,0 +1,140 @@
+groups:
+  - name: slo-recording
+    interval: 30s
+    rules:
+      - record: slo:http_requests:rate5m
+        expr: sum(rate(http_requests_total[5m]))
+
+      - record: slo:http_errors:rate5m
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m]))
+
+      - record: slo:http_error_ratio:rate5m
+        expr: |
+          slo:http_errors:rate5m
+          /
+          clamp_min(slo:http_requests:rate5m, 0.001)
+
+      - record: slo:http_availability:ratio_5m
+        expr: 1 - slo:http_error_ratio:rate5m
+
+      - record: slo:http_requests:rate30m
+        expr: sum(rate(http_requests_total[30m]))
+
+      - record: slo:http_errors:rate30m
+        expr: sum(rate(http_requests_total{status=~"5.."}[30m]))
+
+      - record: slo:http_error_ratio:rate30m
+        expr: |
+          slo:http_errors:rate30m
+          /
+          clamp_min(slo:http_requests:rate30m, 0.001)
+
+      - record: slo:http_requests:rate1h
+        expr: sum(rate(http_requests_total[1h]))
+
+      - record: slo:http_errors:rate1h
+        expr: sum(rate(http_requests_total{status=~"5.."}[1h]))
+
+      - record: slo:http_error_ratio:rate1h
+        expr: |
+          slo:http_errors:rate1h
+          /
+          clamp_min(slo:http_requests:rate1h, 0.001)
+
+      - record: slo:http_requests:rate6h
+        expr: sum(rate(http_requests_total[6h]))
+
+      - record: slo:http_errors:rate6h
+        expr: sum(rate(http_requests_total{status=~"5.."}[6h]))
+
+      - record: slo:http_error_ratio:rate6h
+        expr: |
+          slo:http_errors:rate6h
+          /
+          clamp_min(slo:http_requests:rate6h, 0.001)
+
+      - record: slo:http_availability:ratio_7d
+        expr: |
+          1 - (
+            sum(increase(http_requests_total{status=~"5.."}[7d]))
+            /
+            clamp_min(sum(increase(http_requests_total[7d])), 1)
+          )
+
+      - record: slo:http_latency:p95_5m
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+
+      - record: slo:http_latency:p50_5m
+        expr: histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+
+      - record: slo:http_latency_bad:ratio_5m
+        expr: |
+          clamp_min(
+            (
+              sum(rate(http_request_duration_seconds_count[5m]))
+              - sum(rate(http_request_duration_seconds_bucket{le="0.3"}[5m]))
+            )
+            /
+            clamp_min(sum(rate(http_request_duration_seconds_count[5m])), 0.001),
+            0
+          )
+
+      - record: slo:http_latency_bad:ratio_30m
+        expr: |
+          clamp_min(
+            (
+              sum(rate(http_request_duration_seconds_count[30m]))
+              - sum(rate(http_request_duration_seconds_bucket{le="0.3"}[30m]))
+            )
+            /
+            clamp_min(sum(rate(http_request_duration_seconds_count[30m])), 0.001),
+            0
+          )
+
+      - record: slo:http_latency_bad:ratio_1h
+        expr: |
+          clamp_min(
+            (
+              sum(rate(http_request_duration_seconds_count[1h]))
+              - sum(rate(http_request_duration_seconds_bucket{le="0.3"}[1h]))
+            )
+            /
+            clamp_min(sum(rate(http_request_duration_seconds_count[1h])), 0.001),
+            0
+          )
+
+      - record: slo:http_latency_bad:ratio_6h
+        expr: |
+          clamp_min(
+            (
+              sum(rate(http_request_duration_seconds_count[6h]))
+              - sum(rate(http_request_duration_seconds_bucket{le="0.3"}[6h]))
+            )
+            /
+            clamp_min(sum(rate(http_request_duration_seconds_count[6h])), 0.001),
+            0
+          )
+
+      - record: slo:http_availability:burn_rate_5m
+        expr: slo:http_error_ratio:rate5m / 0.005
+
+      - record: slo:http_availability:burn_rate_1h
+        expr: slo:http_error_ratio:rate1h / 0.005
+
+      - record: slo:http_availability:burn_rate_30m
+        expr: slo:http_error_ratio:rate30m / 0.005
+
+      - record: slo:http_availability:burn_rate_6h
+        expr: slo:http_error_ratio:rate6h / 0.005
+
+      - record: slo:http_latency:burn_rate_5m
+        expr: slo:http_latency_bad:ratio_5m / 0.05
+
+      - record: slo:http_latency:burn_rate_1h
+        expr: slo:http_latency_bad:ratio_1h / 0.05
+
+      - record: slo:http_latency:burn_rate_30m
+        expr: slo:http_latency_bad:ratio_30m / 0.05
+
+      - record: slo:http_latency:burn_rate_6h
+        expr: slo:http_latency_bad:ratio_6h / 0.05

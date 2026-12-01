@@ -1,0 +1,105 @@
+groups:
+  - name: slo-alerts
+    rules:
+      - alert: SLOAvailabilityBurnRateFast
+        expr: |
+          slo:http_availability:burn_rate_1h > 14.4
+          and
+          slo:http_availability:burn_rate_5m > 14.4
+        for: 2m
+        labels:
+          severity: critical
+          slo: availability
+          team: sre
+        annotations:
+          summary: "Checkout API is burning its availability budget fast"
+          description: "The 1h and 5m burn rates are above 14.4x; at this rate 2% of the 30-day budget is consumed in one hour. Current 1h burn: {{ $value | humanize }}x."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#availability-burn-rate"
+
+      - alert: SLOAvailabilityBurnRateSlow
+        expr: |
+          slo:http_availability:burn_rate_6h > 6
+          and
+          slo:http_availability:burn_rate_30m > 6
+        for: 15m
+        labels:
+          severity: warning
+          slo: availability
+          team: sre
+        annotations:
+          summary: "Checkout API is burning its availability budget steadily"
+          description: "The 6h and 30m burn rates are above 6x; 5% of the 30-day budget is being consumed in six hours."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#availability-burn-rate"
+
+      - alert: SLOLatencyBurnRateFast
+        expr: |
+          slo:http_latency:burn_rate_1h > 14.4
+          and
+          slo:http_latency:burn_rate_5m > 14.4
+        for: 2m
+        labels:
+          severity: critical
+          slo: latency
+          team: sre
+        annotations:
+          summary: "Checkout API is burning its latency budget fast"
+          description: "More than 72% of requests are slower than the 300ms good-event threshold over the last hour and 5 minutes."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#latency-burn-rate"
+
+      - alert: SLOAvailabilityBudgetExhausted
+        expr: slo:http_availability:ratio_7d < 0.995
+        for: 10m
+        labels:
+          severity: warning
+          slo: availability
+          team: sre
+        annotations:
+          summary: "Checkout API has exhausted its 7-day availability budget"
+          description: "The 7-day availability ratio is below 99.5%. The local stack uses a 7-day proxy for the 30-day objective."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#budget-exhausted"
+
+      - alert: HighErrorRate
+        expr: slo:http_error_ratio:rate5m > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          slo: availability
+          team: sre
+        annotations:
+          summary: "Checkout API 5xx ratio is above 5%"
+          description: "Current 5xx ratio is {{ $value | humanizePercentage }} over the last 5 minutes."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#high-error-rate"
+
+      - alert: HighLatencyP95
+        expr: slo:http_latency:p95_5m > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          slo: latency
+          team: sre
+        annotations:
+          summary: "Checkout API p95 latency is above 500ms"
+          description: "Current p95 is {{ $value | humanizeDuration }}."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#high-latency"
+
+      - alert: AppDown
+        expr: up{job="checkout-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: sre
+        annotations:
+          summary: "Checkout API metrics endpoint is down"
+          description: "Prometheus has failed to scrape checkout-api for more than 2 minutes."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#app-down"
+
+      - alert: NoTraffic
+        expr: sum(rate(http_requests_total[10m])) == 0
+        for: 15m
+        labels:
+          severity: warning
+          team: sre
+        annotations:
+          summary: "Checkout API is receiving no traffic"
+          description: "No HTTP requests have been recorded for 15 minutes. This may be expected outside load tests."
+          runbook_url: "https://github.com/sheakimran/sre-observability-slo/blob/main/docs/runbooks.md#no-traffic"
