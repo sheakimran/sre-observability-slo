@@ -30,8 +30,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prometheus config and rules
         run: |
-          docker run --rm -v "$PWD/observability/prometheus:/etc/prometheus" \
-            prom/prometheus:v2.55.1 promtool check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/observability/prometheus:/etc/prometheus" \
+            prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
       - name: Dashboard JSON
         run: python -m json.tool observability/grafana/dashboards/slo-overview.json >/dev/null
       - name: Compose config
